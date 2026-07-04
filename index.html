@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دفتري — لوحة إدارة الاشتراكات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="shell">
+  <main>
+    <div class="topbar">
+      <div>
+        <h1>نظرة عامة</h1>
+        <div class="date-line" id="todayLine"></div>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="ابحث باسم العميل أو الخدمة">
+        <span class="ic">⌕</span>
+      </div>
+      <button class="btn btn-primary" id="openAddBtn">＋ اشتراك جديد</button>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi k-ok">
+        <div class="label">عملاء نشطون</div>
+        <div class="value" id="kpiActive">—</div>
+        <div class="delta up">+٣ هذا الشهر</div>
+      </div>
+      <div class="kpi k-warn">
+        <div class="label">تجديدات خلال ٧ أيام</div>
+        <div class="value" id="kpiUpcoming">—</div>
+        <div class="delta">تحتاج متابعة</div>
+      </div>
+      <div class="kpi">
+        <div class="label">إيرادات هذا الشهر</div>
+        <div class="value" id="kpiRevenue">—<span class="unit">ج.م</span></div>
+        <div class="delta up">+١٢٪ عن الشهر اللي فات</div>
+      </div>
+      <div class="kpi k-danger">
+        <div class="label">متأخرات دفع</div>
+        <div class="value" id="kpiOverdue">—</div>
+        <div class="delta down">يحتاج تحصيل</div>
+      </div>
+    </div>
+
+    <div class="pulse-card">
+      <div class="pulse-head">
+        <h2>نبض التجديدات — الـ ١٤ يوم القادمة</h2>
+        <div class="hint">اضغط على يوم عشان تفلتر الجدول</div>
+      </div>
+      <div class="pulse-strip" id="pulseStrip"></div>
+      <div class="pulse-filter-note" id="pulseFilterNote"></div>
+    </div>
+
+    <div class="content-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>العملاء والاشتراكات</h2>
+          <span class="count-pill" id="rowCount"></span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>العميل</th>
+                <th>الخدمة</th>
+                <th>الخطة</th>
+                <th>تاريخ التجديد</th>
+                <th>الحالة</th>
+                <th>القيمة</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="panel-head">
+          <h2>الإيرادات — ٦ شهور</h2>
+        </div>
+        <div class="panel-body">
+          <canvas id="revChart" height="140"></canvas>
+          <div class="chart-legend">
+            <div class="item">متوسط شهري<b id="avgRev">—</b></div>
+            <div class="item">أعلى شهر<b id="topRev">—</b></div>
+          </div>
+          <div class="mini-list" id="serviceBreak"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">د</div>
+      <div class="brand-text">
+        <div class="name">دفتري</div>
+        <div class="sub">إدارة الاشتراكات</div>
+      </div>
+    </div>
+
+    <nav class="mainnav">
+      <a href="#" class="navlink active"><span class="ic">◧</span> نظرة عامة</a>
+      <a href="#" class="navlink"><span class="ic">◐</span> العملاء</a>
+      <a href="#" class="navlink"><span class="ic">▤</span> الاشتراكات</a>
+      <a href="#" class="navlink"><span class="ic">▦</span> الفواتير</a>
+      <a href="#" class="navlink"><span class="ic">⚙</span> الإعدادات</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="avatar">هم</div>
+      <div class="who">
+        <div class="n">هدى مجدي</div>
+        <div class="r">مديرة الحساب</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Add subscription modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>اشتراك جديد</h3>
+    <div class="modal-sub">سجّلي بيانات العميل وميعاد التجديد عشان يتحسب في الجدول والتنبيهات</div>
+
+    <div class="field">
+      <label for="fName">اسم العميل</label>
+      <input type="text" id="fName" placeholder="مثال: كريم عادل">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="fPhone">رقم الهاتف</label>
+        <input type="text" id="fPhone" placeholder="01xxxxxxxxx" style="direction:ltr; text-align:right;">
+      </div>
+      <div class="field">
+        <label for="fService">الخدمة</label>
+        <select id="fService">
+          <option value="نتفليكس">نتفليكس</option>
+          <option value="شاهد VIP">شاهد VIP</option>
+          <option value="سبوتيفاي">سبوتيفاي</option>
+          <option value="OSN+">OSN+</option>
+          <option value="أمازون برايم">أمازون برايم</option>
+          <option value="ديزني+">ديزني+</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="fPlan">الخطة</label>
+        <select id="fPlan">
+          <option value="شهري">شهري</option>
+          <option value="ربع سنوي">ربع سنوي</option>
+          <option value="سنوي">سنوي</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fValue">القيمة (ج.م)</label>
+        <input type="number" id="fValue" placeholder="١٥٠">
+      </div>
+    </div>
+    <div class="field">
+      <label for="fDate">تاريخ التجديد القادم</label>
+      <input type="date" id="fDate">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelAddBtn">إلغاء</button>
+      <button class="btn btn-primary" id="saveAddBtn">حفظ الاشتراك</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="dot"></span><span id="toastText"></span></div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
